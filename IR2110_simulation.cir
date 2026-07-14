@@ -129,8 +129,8 @@ Rout  BUFF   LO    5
 *   Load voltage   : V(DRAIN)
 *   Load current   : I(RLOAD)
 
-.OPTIONS RELTOL=1m ABSTOL=1p VNTOL=1u METHOD=Gear
-* RELTOL=1m (0.001) is LTspice's default and is adequate for a 50 kHz gate
+.OPTIONS RELTOL=0.001 ABSTOL=1p VNTOL=1u METHOD=Gear
+* RELTOL=0.001 is LTspice's default and is adequate for a 50 kHz gate
 * driver simulation where switching edges are ~100 ns wide and the minimum
 * time step is 10 ns.  Tighten to RELTOL=0.0001 if edge timing precision
 * better than ~1 ns is required.

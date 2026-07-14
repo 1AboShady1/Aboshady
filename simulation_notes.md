@@ -106,7 +106,7 @@ V(DRAIN)    I(RLOAD)
 
 ### Current Sharing
 - All four MOSFETs should carry equal current (≈ 1.2 A each at 48 V / 10 Ω / 4 FETs = 1.2 A per FET when on)
-- Total load current ≈ 4.8 A when all MOSFETs are on (V_DRAIN ≈ 0 V, 48 V / 10 Ω)
+- Total load current ≈ 4.8 A when all MOSFETs are on (VBUS / RLOAD = 48 V / 10 Ω = 4.8 A)
 
 ### Gate Ringing Check
 - With Rg = 10 Ω, ringing should be well damped
