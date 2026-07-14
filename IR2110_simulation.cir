@@ -1,0 +1,134 @@
+* =============================================================
+* IR2110 Low-Side Gate Driver with 4x IRF640 at 50 kHz
+* SG3525 PWM Source -> IR2110 -> 4x IRF640 (Parallel)
+* =============================================================
+* Circuit Parameters:
+*   Driver supply (VCC) : 12 V
+*   Load bus (VBUS)     : 48 V
+*   Switching frequency : 50 kHz
+*   Duty cycle          : ~50 %
+*   Gate resistor (Rg)  : 10 Ohm per MOSFET
+*   Gate pull-down(Rgs) : 10 kOhm per MOSFET
+*   Load resistance     : 10 Ohm (resistive)
+* =============================================================
+
+* --- DC Power Supplies ---
+VVCC  VCC   0   DC 12
+VBUS  VBUS  0   DC 48
+
+* --- SG3525 PWM Model (50 kHz, 50 % duty, 0-12 V) ---
+* Rise/fall time 10 ns; period 20 us; on-time 9.99 us
+VPWM  PWM   0   PULSE(0 12 0 10n 10n 9.99u 20u)
+
+* --- IR2110 VCC Decoupling Capacitors ---
+C1  VCC  0  100n  IC=0   ; 100 nF ceramic  - high-frequency bypass
+C2  VCC  0  1u    IC=0   ; 1 uF  ceramic   - mid-frequency bypass
+C3  VCC  0  10u   IC=0   ; 10 uF electrolytic - bulk charge reservoir
+
+* --- IR2110 Low-Side Driver (Behavioral Subcircuit) ---
+* Pins: LIN  VCC  COM  LO
+XIR2110  PWM  VCC  0  LO  IR2110_LS
+
+* --- Gate Network: MOSFET Q1 ---
+RG1   LO  G1  10      ; 10 Ohm gate resistor (per-device damping)
+RGS1  G1  0   10k     ; 10 kOhm gate-source pull-down
+M1    D1  G1  0  0    IRF640
+
+* --- Gate Network: MOSFET Q2 ---
+RG2   LO  G2  10
+RGS2  G2  0   10k
+M2    D2  G2  0  0    IRF640
+
+* --- Gate Network: MOSFET Q3 ---
+RG3   LO  G3  10
+RGS3  G3  0   10k
+M3    D3  G3  0  0    IRF640
+
+* --- Gate Network: MOSFET Q4 ---
+RG4   LO  G4  10
+RGS4  G4  0   10k
+M4    D4  G4  0  0    IRF640
+
+* --- Gate Protection Zeners (15 V, cathode to gate, anode to GND) ---
+DZ1  0  G1  ZENER15V
+DZ2  0  G2  ZENER15V
+DZ3  0  G3  ZENER15V
+DZ4  0  G4  ZENER15V
+
+* --- Individual Current-Sense Resistors (1 mOhm each) ---
+* Allows I(Rs1)..I(Rs4) measurement without significant voltage drop
+RS1  D1  DRAIN  1m
+RS2  D2  DRAIN  1m
+RS3  D3  DRAIN  1m
+RS4  D4  DRAIN  1m
+
+* --- Resistive Load ---
+RLOAD  VBUS  DRAIN  10
+
+* =============================================================
+* SUBCIRCUIT: IR2110_LS - Low-Side Driver Behavioral Model
+* =============================================================
+* Simplified model captures:
+*   - Input RC propagation delay (~100 ns, tau = 50 * 3n = 150 ns)
+*   - VCC-referenced output swing (0 to VCC)
+*   - ~5 Ohm output resistance (peak current limited by Rout)
+*   - Logic threshold at 50% of VCC
+* =============================================================
+.SUBCKT IR2110_LS  LIN  VCC  COM  LO
+Rin   LIN   PDEL   50
+Cin   PDEL   COM   3n
+B1    BUFF   COM   V=((V(PDEL,COM)>0.5*V(VCC,COM))?V(VCC,COM):0)
+Rout  BUFF   LO    5
+.ENDS IR2110_LS
+
+* =============================================================
+* MODEL: 15 V Zener Diode
+* =============================================================
+.MODEL ZENER15V  D(BV=15 IBV=5m RS=1 N=1 IS=1e-14)
+
+* =============================================================
+* MODEL: IRF640 N-Channel Power MOSFET
+* International Rectifier / Vishay SPICE model
+* 200 V, 18 A, Rds(on) = 0.18 Ohm (Vgs=10 V), Qg = 72 nC
+* =============================================================
+.MODEL IRF640  NMOS(
++ Level=3
++ Gamma=0   Delta=0  Eta=0  Theta=0  Kappa=0.2  Vmax=0  Xj=0
++ Tnom=27
++ Tox=100n
++ Phi=0.6
++ Rs=7.614m
++ Kp=5.4
++ W=0.35
++ L=2u
++ Vto=4
++ Rd=40m
++ Cbd=2.79n
++ Pb=0.8
++ Mj=0.5
++ Fc=0.5
++ Cgso=9.027n
++ Cgdo=1.679n
++ Rg=0.6
++ Is=6.0p
++ N=1
++ Tt=900n)
+
+* =============================================================
+* SIMULATION COMMANDS
+* =============================================================
+* Transient: 4 complete switching cycles at 50 kHz (0 - 200 us)
+* Max time step 10 ns gives >2000 points per cycle
+.TRAN 10n 200u 0 10n UIC
+
+* Suggested probe signals:
+*   Gate voltages  : V(G1)  V(G2)  V(G3)  V(G4)
+*   Driver output  : V(LO)
+*   PWM input      : V(PWM)
+*   MOSFET currents: I(RS1) I(RS2) I(RS3) I(RS4)
+*   Load voltage   : V(DRAIN)
+*   Load current   : I(RLOAD)
+
+.OPTIONS RELTOL=1m ABSTOL=1p VNTOL=1u METHOD=Gear
+
+.END
