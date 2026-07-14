@@ -131,7 +131,7 @@ V(DRAIN)    I(RLOAD)
 |---|---|---|
 | Simulation does not converge | Stiff behavioral source | Add `.options RELTOL=0.01` or increase `ABSTOL` |
 | Gates don't reach 12 V | B1 expression not resolving VCC net | Check FLAG `VCC` is present at VVCC + pin |
-| All waveforms flat | `.tran` directive missing | Re-enter `!.tran 10n 200u 0 10n UIC` in schematic |
+| All waveforms flat | `.tran` directive missing | In `.cir` files run `.tran 10n 200u 0 10n UIC`; in LTspice schematics enter `!.tran 10n 200u 0 10n UIC` (the `!` prefix is LTspice's schematic notation for a SPICE directive) |
 | Unequal gate drive | Pin assignment mismatch | Confirm each Rg connects from LO to individual gate node |
 | Pink/red wires in schematic | Disconnected net | Reconnect highlighted wire to nearest component pin |
 
@@ -145,9 +145,10 @@ Parallel MOSFETs can oscillate at their combined gate loop inductance / capacita
 ### IR2110 vs Direct SG3525 Drive
 The SG3525 can source/sink approximately 500 mA peak. Each IRF640 has Qg ≈ 72 nC, so 4 in parallel need 288 nC total. At 50 kHz and Vgs = 12 V this requires:
 
-> I_peak = Qg_total × f × (1 / t_rise) ≈ 288 nC × 50 kHz ≈ **14.4 mA average**, **≫ 500 mA peak** during the switching instant
+> I_avg = Qg_total × f = 288 nC × 50 kHz = **14.4 mA average gate current**
+> I_peak (during switching) = Qg_total / t_rise ≈ 288 nC / 100 ns = **2.88 A peak**
 
-The SG3525 output stage can handle the average but the IR2110 provides the peak current needed for fast switching (≈ 2 A peak), reducing rise/fall time from several microseconds to a few hundred nanoseconds.
+The SG3525's 500 mA output stage is more than sufficient for the 14.4 mA average, but the instantaneous peak current during each switching transition exceeds 2 A — well beyond the SG3525's capability. The IR2110 provides this ~2 A peak drive, reducing rise/fall time from several microseconds (with direct SG3525 drive) to a few hundred nanoseconds.
 
 ### Zener Gate Protection
 The 15 V zeners (DZ1–DZ4) clamp the gate-source voltage below the IRF640 gate oxide limit (±20 V). They are included in `IR2110_simulation.cir` but omitted from the schematic for clarity. Add `SYMBOL zener` components connected cathode-to-gate and anode-to-source if needed.

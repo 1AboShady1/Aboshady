@@ -21,9 +21,9 @@ VBUS  VBUS  0   DC 48
 VPWM  PWM   0   PULSE(0 12 0 10n 10n 9.99u 20u)
 
 * --- IR2110 VCC Decoupling Capacitors ---
-C1  VCC  0  100n  IC=0   ; 100 nF ceramic  - high-frequency bypass
-C2  VCC  0  1u    IC=0   ; 1 uF  ceramic   - mid-frequency bypass
-C3  VCC  0  10u   IC=0   ; 10 uF electrolytic - bulk charge reservoir
+C1  VCC  0  100n   ; 100 nF ceramic  - high-frequency bypass
+C2  VCC  0  1u     ; 1 uF  ceramic   - mid-frequency bypass
+C3  VCC  0  10u    ; 10 uF electrolytic - bulk charge reservoir
 
 * --- IR2110 Low-Side Driver (Behavioral Subcircuit) ---
 * Pins: LIN  VCC  COM  LO
@@ -75,8 +75,8 @@ RLOAD  VBUS  DRAIN  10
 *   - Logic threshold at 50% of VCC
 * =============================================================
 .SUBCKT IR2110_LS  LIN  VCC  COM  LO
-Rin   LIN   PDEL   50
-Cin   PDEL   COM   3n
+Rdel  LIN   PDEL   50
+Cdel  PDEL   COM   3n
 B1    BUFF   COM   V=((V(PDEL,COM)>0.5*V(VCC,COM))?V(VCC,COM):0)
 Rout  BUFF   LO    5
 .ENDS IR2110_LS
@@ -130,5 +130,9 @@ Rout  BUFF   LO    5
 *   Load current   : I(RLOAD)
 
 .OPTIONS RELTOL=1m ABSTOL=1p VNTOL=1u METHOD=Gear
+* RELTOL=1m (0.001) is LTspice's default and is adequate for a 50 kHz gate
+* driver simulation where switching edges are ~100 ns wide and the minimum
+* time step is 10 ns.  Tighten to RELTOL=0.0001 if edge timing precision
+* better than ~1 ns is required.
 
 .END
